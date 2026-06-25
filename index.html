@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>EduManager Pro — Suivi à distance</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --c-primary:#1a5276;--c-primary-light:#2e86c1;
+      --c-accent:#f39c12;--c-success:#1e8449;--c-danger:#c0392b;
+      --c-warning:#d68910;--c-bg:#f0f3f7;--c-surface:#fff;
+      --c-border:#dce1e7;--c-text:#1c2b3a;--c-text2:#5d6d7e;--c-text3:#98a4ae;
+      --radius:8px;--shadow:0 2px 12px rgba(0,0,0,.08);
+    }
+    body{font-family:'Segoe UI',system-ui,sans-serif;font-size:14px;color:var(--c-text);background:var(--c-bg);min-height:100vh}
+
+    /* ===== PIN SCREEN ===== */
+    #pin-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
+    .pin-card{background:var(--c-surface);border-radius:16px;box-shadow:var(--shadow);padding:40px 36px;width:100%;max-width:420px;text-align:center}
+    .pin-logo{width:72px;height:72px;border-radius:50%;background:var(--c-primary);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:28px;font-weight:700;margin-bottom:20px}
+    .pin-logo img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+    .pin-title{font-size:20px;font-weight:700;color:var(--c-primary);margin-bottom:6px}
+    .pin-subtitle{color:var(--c-text2);font-size:13px;margin-bottom:28px;line-height:1.5}
+    .pin-input{width:100%;padding:12px 16px;border:2px solid var(--c-border);border-radius:var(--radius);font-size:20px;text-align:center;letter-spacing:8px;outline:none;transition:.15s}
+    .pin-input:focus{border-color:var(--c-primary-light)}
+    .pin-btn{width:100%;margin-top:16px;padding:13px;background:var(--c-primary);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;transition:.15s}
+    .pin-btn:hover{background:var(--c-primary-light)}
+    .pin-error{color:var(--c-danger);font-size:13px;margin-top:10px;min-height:18px}
+    .pin-loading{color:var(--c-text3);font-size:13px;margin-top:10px}
+
+    /* ===== DASHBOARD ===== */
+    #dashboard{display:none}
+    .topbar{background:var(--c-primary);color:#fff;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    .topbar-left{display:flex;align-items:center;gap:14px}
+    .topbar-logo{width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;overflow:hidden;flex-shrink:0}
+    .topbar-logo img{width:100%;height:100%;object-fit:cover}
+    .topbar-title{font-size:16px;font-weight:700}
+    .topbar-sub{font-size:12px;opacity:.75}
+    .topbar-badge{background:rgba(255,255,255,.2);padding:4px 10px;border-radius:20px;font-size:12px}
+    .topbar-sync{font-size:12px;opacity:.8;display:flex;align-items:center;gap:6px}
+    .sync-dot{width:8px;height:8px;border-radius:50%;background:#2ecc71;flex-shrink:0}
+    .sync-dot.stale{background:var(--c-accent)}
+
+    main{max-width:1200px;margin:0 auto;padding:24px 20px}
+
+    /* ===== KPI CARDS ===== */
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+    .kpi-card{background:var(--c-surface);border-radius:12px;padding:20px;box-shadow:var(--shadow)}
+    .kpi-icon{font-size:24px;margin-bottom:8px}
+    .kpi-value{font-size:28px;font-weight:700;color:var(--c-primary)}
+    .kpi-label{font-size:12px;color:var(--c-text3);margin-top:4px}
+    .kpi-sub{font-size:11px;color:var(--c-text2);margin-top:6px}
+
+    /* ===== SECTIONS ===== */
+    .section{background:var(--c-surface);border-radius:12px;box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+    .section-head{padding:16px 20px;border-bottom:1px solid var(--c-border);display:flex;justify-content:space-between;align-items:center}
+    .section-head h2{font-size:15px;font-weight:700;color:var(--c-primary)}
+    .section-head .count{font-size:12px;color:var(--c-text3)}
+    .section-body{padding:20px}
+
+    /* ===== TABLE ===== */
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th{text-align:left;padding:10px 12px;background:#f8f9fa;color:var(--c-text2);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--c-border)}
+    td{padding:10px 12px;border-bottom:1px solid #f0f3f7;vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:#fafbfc}
+    .empty-row td{text-align:center;color:var(--c-text3);padding:24px;font-size:13px}
+
+    /* ===== BADGES ===== */
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+    .badge-success{background:#d5f0e0;color:#1e6e3e}
+    .badge-warning{background:#fef3cd;color:#9a6700}
+    .badge-danger{background:#fde8e8;color:#a02020}
+    .badge-info{background:#dbeafe;color:#1e40af}
+    .badge-accent{background:#fef3cd;color:#9a6700}
+
+    /* ===== FINANCE ===== */
+    .finance-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+    @media(max-width:600px){.finance-grid{grid-template-columns:1fr}}
+    .finance-card{border-radius:10px;padding:16px;text-align:center}
+    .finance-card.income{background:#d5f0e0}
+    .finance-card.expense{background:#fde8e8}
+    .finance-card.profit{background:#dbeafe}
+    .finance-val{font-size:22px;font-weight:700;margin-bottom:4px}
+    .finance-card.income .finance-val{color:var(--c-success)}
+    .finance-card.expense .finance-val{color:var(--c-danger)}
+    .finance-card.profit .finance-val{color:var(--c-primary)}
+    .finance-label{font-size:12px;color:var(--c-text2)}
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-bar{height:6px;background:#e8ecf0;border-radius:3px;overflow:hidden;margin-top:6px}
+    .progress-fill{height:100%;border-radius:3px;transition:.3s}
+
+    /* ===== TABS ===== */
+    .tabs{display:flex;gap:4px;padding:0 20px;background:var(--c-surface);border-bottom:1px solid var(--c-border)}
+    .tab{padding:12px 16px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;color:var(--c-text2);transition:.15s}
+    .tab.active{color:var(--c-primary);border-bottom-color:var(--c-primary)}
+    .tab:hover:not(.active){color:var(--c-text)}
+
+    /* ===== SEARCH ===== */
+    .search-wrap{padding:12px 20px;border-bottom:1px solid var(--c-border)}
+    .search-wrap input{width:100%;max-width:320px;padding:8px 12px;border:1px solid var(--c-border);border-radius:var(--radius);font-size:13px;outline:none}
+    .search-wrap input:focus{border-color:var(--c-primary-light)}
+
+    /* ===== LOADING ===== */
+    #loading{display:none;position:fixed;inset:0;background:var(--c-bg);z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+    #loading.show{display:flex}
+    .spinner{width:40px;height:40px;border:3px solid var(--c-border);border-top-color:var(--c-primary);border-radius:50%;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loading-text{color:var(--c-text2);font-size:14px}
+
+    /* ===== MISC ===== */
+    .text-muted{color:var(--c-text3)}
+    .text-success{color:var(--c-success)}
+    .text-danger{color:var(--c-danger)}
+    .text-warning{color:var(--c-warning)}
+    .fw-bold{font-weight:700}
+    .mt-16{margin-top:16px}
+    .hidden{display:none}
+    .updated-at{text-align:center;font-size:11px;color:var(--c-text3);padding:12px;border-top:1px solid var(--c-border)}
+
+    @media(max-width:640px){
+      main{padding:16px 12px}
+      .kpi-grid{grid-template-columns:1fr 1fr}
+      .topbar{padding:0 14px}
+      .topbar-title{font-size:14px}
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading" class="show">
+  <div class="spinner"></div>
+  <div class="loading-text">Chargement en cours…</div>
+</div>
+
+<!-- PIN SCREEN -->
+<div id="pin-screen" style="display:none">
+  <div class="pin-card">
+    <div class="pin-logo" id="pin-logo-area">?</div>
+    <div class="pin-title" id="pin-center-name">EduManager Pro</div>
+    <div class="pin-subtitle">Entrez le code PIN fourni par votre centre de formation pour accéder au suivi.</div>
+    <input type="password" inputmode="numeric" maxlength="8" id="pin-input" class="pin-input" placeholder="••••" autocomplete="off"/>
+    <div id="pin-error" class="pin-error"></div>
+    <button class="pin-btn" onclick="verifyPin()">Accéder au suivi</button>
+    <div style="font-size:11px;color:var(--c-text3);margin-top:16px">Lecture seule · Données mises à jour automatiquement</div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo" id="dash-logo">E</div>
+      <div>
+        <div class="topbar-title" id="dash-center-name">—</div>
+        <div class="topbar-sub">Suivi à distance · Lecture seule</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="topbar-sync" id="dash-sync-info">
+        <div class="sync-dot" id="dash-sync-dot"></div>
+        <span id="dash-sync-text">—</span>
+      </div>
+      <div class="topbar-badge" id="dash-updated">—</div>
+    </div>
+  </div>
+
+  <main>
+    <!-- KPI -->
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <!-- Finances -->
+    <div class="section">
+      <div class="section-head"><h2>💰 Finances</h2></div>
+      <div class="section-body">
+        <div class="finance-grid" id="finance-grid"></div>
+        <div id="finance-recent" class="mt-16"></div>
+      </div>
+    </div>
+
+    <!-- Apprenants -->
+    <div class="section">
+      <div class="section-head">
+        <h2>🎓 Apprenants</h2>
+        <span class="count" id="students-count"></span>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="filterStudents('all',this)">Tous</div>
+        <div class="tab" onclick="filterStudents('solde',this)">Soldés</div>
+        <div class="tab" onclick="filterStudents('partial',this)">Partiels</div>
+        <div class="tab" onclick="filterStudents('unpaid',this)">Non payés</div>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="student-search" placeholder="Rechercher un apprenant…" oninput="renderStudentsTable()"/>
+      </div>
+      <div class="table-wrap" id="students-table"></div>
+    </div>
+
+    <!-- Paiements récents -->
+    <div class="section">
+      <div class="section-head">
+        <h2>💳 Paiements récents</h2>
+        <span class="count" id="payments-count"></span>
+      </div>
+      <div class="table-wrap" id="payments-table"></div>
+    </div>
+
+    <!-- Filières -->
+    <div class="section">
+      <div class="section-head">
+        <h2>📚 Filières</h2>
+        <span class="count" id="courses-count"></span>
+      </div>
+      <div class="table-wrap" id="courses-table"></div>
+    </div>
+
+    <div class="updated-at" id="bottom-updated"></div>
+  </main>
+</div>
+
+<script type="module">
+// ===== Firebase SDK =====
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAxTWO6fdwNXlJs5a_QNrgBvAMqmZtxCs8",
+  authDomain: "edumanager-pro-6ac0a.firebaseapp.com",
+  projectId: "edumanager-pro-6ac0a",
+  storageBucket: "edumanager-pro-6ac0a.firebasestorage.app",
+  messagingSenderId: "891025127795",
+  appId: "1:891025127795:web:ca5bfd4fefd28926922d06"
+};
+
+const [{initializeApp}, {getFirestore, doc, getDoc, onSnapshot}] = await Promise.all([
+  import('https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js'),
+  import('https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js'),
+]);
+
+const app  = initializeApp(FIREBASE_CONFIG);
+const db   = getFirestore(app);
+
+// ===== GLOBALS =====
+let _snap   = null;   // snapshot Firestore courant
+let _filter = 'all';  // filtre apprenants actif
+const params = new URLSearchParams(location.search);
+const centerId = params.get('id') || '';
+
+// ===== HELPERS =====
+function fmtMoney(v, currency='FCFA') {
+  return new Intl.NumberFormat('fr-FR').format(Math.round(v||0)) + ' ' + currency;
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  try { return new Date(d).toLocaleDateString('fr-FR'); } catch(e){ return d; }
+}
+function fmtDateTime(d) {
+  if (!d) return '—';
+  try { return new Date(d).toLocaleString('fr-FR'); } catch(e){ return d; }
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ===== PIN =====
+async function hashPin(pin) {
+  const enc = new TextEncoder().encode(String(pin));
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+window.verifyPin = async function() {
+  const pin = document.getElementById('pin-input').value.trim();
+  const errEl = document.getElementById('pin-error');
+  errEl.textContent = '';
+  if (!pin) { errEl.textContent = 'Veuillez saisir le code PIN.'; return; }
+  const h = await hashPin(pin);
+  if (h !== _snap.pinHash) {
+    errEl.textContent = 'Code PIN incorrect. Veuillez réessayer.';
+    document.getElementById('pin-input').value = '';
+    return;
+  }
+  // PIN OK → session
+  sessionStorage.setItem('_em_dash_pin_ok', centerId);
+  showDashboard();
+};
+
+document.getElementById('pin-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') window.verifyPin();
+});
+
+// ===== LOAD =====
+async function loadCenter() {
+  if (!centerId) {
+    showError('Lien invalide', 'Aucun identifiant de centre trouvé dans l\'URL.');
+    return;
+  }
+  try {
+    const snapRef = doc(db, 'centers', centerId, 'public', 'snapshot');
+    const snapDoc = await getDoc(snapRef);
+    if (!snapDoc.exists()) {
+      showError('Centre introuvable', 'Aucune donnée disponible pour ce centre. Vérifiez que la synchronisation est activée dans EduManager Pro.');
+      return;
+    }
+    _snap = snapDoc.data();
+    hideLoading();
+
+    // PIN already verified this session?
+    const pinOk = sessionStorage.getItem('_em_dash_pin_ok');
+    if (pinOk === centerId) {
+      showDashboard();
+    } else {
+      showPinScreen();
+    }
+
+    // Live updates
+    onSnapshot(snapRef, snapDoc2 => {
+      if (snapDoc2.exists()) {
+        _snap = snapDoc2.data();
+        if (sessionStorage.getItem('_em_dash_pin_ok') === centerId) {
+          renderAll();
+        }
+        updateSyncBadge();
+      }
+    });
+  } catch(e) {
+    showError('Erreur de connexion', 'Impossible de charger les données : ' + e.message);
+  }
+}
+
+// ===== DISPLAY =====
+function hideLoading() {
+  document.getElementById('loading').classList.remove('show');
+}
+function showError(title, msg) {
+  hideLoading();
+  document.getElementById('pin-screen').style.display = 'flex';
+  document.getElementById('pin-logo-area').textContent = '⚠️';
+  document.getElementById('pin-center-name').textContent = title;
+  document.querySelector('.pin-subtitle').textContent = msg;
+  document.querySelector('.pin-btn').style.display = 'none';
+  document.getElementById('pin-input').style.display = 'none';
+}
+function showPinScreen() {
+  const s = _snap.settings || {};
+  const logoEl = document.getElementById('pin-logo-area');
+  const logoSrc = s.centerLogo || null;
+  if (logoSrc) {
+    logoEl.innerHTML = `<img src="${esc(logoSrc)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>`;
+  } else {
+    logoEl.textContent = (s.centerName || 'E').charAt(0).toUpperCase();
+  }
+  document.getElementById('pin-center-name').textContent = s.centerName || 'EduManager Pro';
+  document.getElementById('pin-screen').style.display = 'flex';
+}
+function showDashboard() {
+  document.getElementById('pin-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  renderAll();
+}
+function updateSyncBadge() {
+  if (!_snap) return;
+  const ts = _snap.updatedAt;
+  let ago = '—';
+  if (ts && ts.toDate) {
+    const d = ts.toDate();
+    const mins = Math.round((Date.now() - d.getTime()) / 60000);
+    ago = mins < 1 ? 'il y a quelques secondes'
+        : mins < 60 ? `il y a ${mins} min`
+        : `le ${fmtDateTime(d.toISOString())}`;
+    const stale = mins > 60;
+    document.getElementById('dash-sync-dot').className = 'sync-dot' + (stale ? ' stale' : '');
+    document.getElementById('dash-updated').textContent = ago;
+    document.getElementById('dash-sync-text').textContent = stale ? 'Données anciennes' : 'En direct';
+    document.getElementById('bottom-updated').textContent = `Données synchronisées ${ago}`;
+  }
+}
+
+// ===== RENDER ALL =====
+function renderAll() {
+  if (!_snap) return;
+  const s = _snap.settings || {};
+  const students  = _snap.students  || [];
+  const courses   = _snap.courses   || [];
+  const payments  = _snap.payments  || [];
+  const expenses  = _snap.expenses  || [];
+  const currency  = s.currency || 'FCFA';
+
+  // Topbar
+  document.getElementById('dash-center-name').textContent = s.centerName || 'Centre';
+  const logoSrc = s.centerLogo || null;
+  const dashLogo = document.getElementById('dash-logo');
+  if (logoSrc) {
+    dashLogo.innerHTML = `<img src="${esc(logoSrc)}" style="width:100%;height:100%;object-fit:cover"/>`;
+  } else {
+    dashLogo.textContent = (s.centerName || 'E').charAt(0).toUpperCase();
+  }
+  updateSyncBadge();
+
+  // KPI
+  const totalPaid = payments.reduce((a,p) => a + (parseFloat(p.amount)||0), 0);
+  const totalExp  = expenses.reduce((a,e) => a + (parseFloat(e.amount)||0), 0);
+  const soldes    = students.filter(st => {
+    const paid = payments.filter(p => p.studentId === st.id && p.type !== 'inscription')
+                         .reduce((a,p) => a+(parseFloat(p.amount)||0), 0);
+    const co   = courses.find(c => c.id === st.courseId);
+    const exp  = parseFloat(st.coursePrice) || (co ? parseFloat(co.price)||0 : 0);
+    return exp > 0 && paid >= exp;
+  }).length;
+
+  document.getElementById('kpi-grid').innerHTML = [
+    {icon:'🎓', val:students.length, label:'Apprenants inscrits', sub:soldes+' soldés'},
+    {icon:'📚', val:courses.length,  label:'Filières actives', sub:''},
+    {icon:'💰', val:fmtMoney(totalPaid,currency), label:'Total encaissé', sub:'', big:true},
+    {icon:'📊', val:fmtMoney(totalPaid-totalExp,currency), label:'Bénéfice net', sub:'', big:true},
+    {icon:'💳', val:payments.length, label:'Paiements enregistrés', sub:''},
+    {icon:'🧾', val:(_snap.receipts||[]).length, label:'Reçus émis', sub:''},
+  ].map(k=>`<div class="kpi-card">
+    <div class="kpi-icon">${k.icon}</div>
+    <div class="kpi-value" style="${k.big?'font-size:18px':''}">${esc(String(k.val))}</div>
+    <div class="kpi-label">${k.label}</div>
+    ${k.sub?`<div class="kpi-sub">${esc(k.sub)}</div>`:''}
+  </div>`).join('');
+
+  // Finances
+  document.getElementById('finance-grid').innerHTML = `
+    <div class="finance-card income">
+      <div class="finance-val">${fmtMoney(totalPaid,currency)}</div>
+      <div class="finance-label">💚 Total encaissé</div>
+    </div>
+    <div class="finance-card expense">
+      <div class="finance-val">${fmtMoney(totalExp,currency)}</div>
+      <div class="finance-label">🔴 Total dépenses</div>
+    </div>
+    <div class="finance-card profit">
+      <div class="finance-val">${fmtMoney(totalPaid-totalExp,currency)}</div>
+      <div class="finance-label">🔵 Bénéfice net</div>
+    </div>`;
+
+  // Paiements récents (10 derniers)
+  const recentPay = [...payments].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,10);
+  document.getElementById('payments-count').textContent = payments.length + ' au total';
+  document.getElementById('payments-table').innerHTML = renderPaymentsTable(recentPay, students, currency);
+
+  // Students
+  document.getElementById('students-count').textContent = students.length + ' inscrits';
+  renderStudentsTable();
+
+  // Filières
+  document.getElementById('courses-count').textContent = courses.length + ' filières';
+  document.getElementById('courses-table').innerHTML = renderCoursesTable(courses, students, payments, currency);
+}
+
+// ===== STUDENTS TABLE =====
+window._studentsFilter = 'all';
+window.filterStudents = function(f, tabEl) {
+  window._studentsFilter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (tabEl) tabEl.classList.add('active');
+  renderStudentsTable();
+};
+window.renderStudentsTable = function() {
+  if (!_snap) return;
+  const students = _snap.students || [];
+  const courses  = _snap.courses  || [];
+  const payments = _snap.payments || [];
+  const currency = (_snap.settings || {}).currency || 'FCFA';
+  const q = (document.getElementById('student-search')||{}).value || '';
+
+  const rows = students.map(st => {
+    const co   = courses.find(c => c.id === st.courseId);
+    const paid = payments.filter(p => p.studentId === st.id && p.type !== 'inscription')
+                         .reduce((a,p) => a+(parseFloat(p.amount)||0), 0);
+    const exp  = parseFloat(st.coursePrice) || (co ? parseFloat(co.price)||0 : 0);
+    const rest = Math.max(0, exp - paid);
+    const pct  = exp > 0 ? Math.min(100, Math.round(paid/exp*100)) : 0;
+    let status;
+    if (exp > 0 && paid >= exp) status = 'solde';
+    else if (paid > 0) status = 'partial';
+    else status = 'unpaid';
+    return { st, co, paid, exp, rest, pct, status };
+  });
+
+  const filtered = rows.filter(r => {
+    const f = window._studentsFilter;
+    if (f !== 'all' && r.status !== f) return false;
+    if (q) {
+      const name = ((r.st.lastName||'')+' '+(r.st.firstName||'')).toLowerCase();
+      if (!name.includes(q.toLowerCase())) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    document.getElementById('students-table').innerHTML = `<table><tbody><tr class="empty-row"><td colspan="6">Aucun apprenant trouvé</td></tr></tbody></table>`;
+    return;
+  }
+
+  const badgeCls = { solde:'badge-success', partial:'badge-warning', unpaid:'badge-danger' };
+  const badgeLbl = { solde:'Soldé', partial:'En cours', unpaid:'Non payé' };
+
+  document.getElementById('students-table').innerHTML = `<table>
+    <thead><tr>
+      <th>Apprenant</th><th>Filière</th><th>Durée</th>
+      <th>Payé</th><th>Reste</th><th>Statut</th>
+    </tr></thead>
+    <tbody>
+    ${filtered.map(({st,co,paid,exp,rest,pct,status})=>`<tr>
+      <td><strong>${esc(st.lastName||'')} ${esc(st.firstName||'')}</strong><div style="font-size:11px;color:var(--c-text3)">${esc(st.phone||'')}</div></td>
+      <td>${co?esc(co.name):'—'}</td>
+      <td style="font-size:12px">${esc(st.selectedDuration||'—')}</td>
+      <td>
+        <strong class="text-success">${fmtMoney(paid,(_snap.settings||{}).currency||'FCFA')}</strong>
+        ${exp>0?`<div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${pct>=100?'#1e8449':pct>50?'#f39c12':'#c0392b'}"></div></div>`:''}
+      </td>
+      <td class="${rest>0?'text-danger':'text-success fw-bold'}">${rest>0?fmtMoney(rest,(_snap.settings||{}).currency||'FCFA'):'✓'}</td>
+      <td><span class="badge ${badgeCls[status]}">${badgeLbl[status]}</span></td>
+    </tr>`).join('')}
+    </tbody></table>`;
+};
+
+function renderPaymentsTable(payments, students, currency) {
+  if (!payments.length) return `<table><tbody><tr class="empty-row"><td colspan="5">Aucun paiement</td></tr></tbody></table>`;
+  return `<table>
+    <thead><tr><th>Apprenant</th><th>Type</th><th>Montant</th><th>Mode</th><th>Date</th></tr></thead>
+    <tbody>
+    ${payments.map(p=>{
+      const st = students.find(s=>s.id===p.studentId);
+      const name = st ? esc(st.lastName)+' '+esc(st.firstName) : '—';
+      const typeBadge = p.type==='inscription' ? '<span class="badge badge-accent">Inscription</span>' : '<span class="badge badge-success">Scolarité</span>';
+      return `<tr>
+        <td><strong>${name}</strong></td>
+        <td>${typeBadge}</td>
+        <td><strong class="text-success">${fmtMoney(p.amount,currency)}</strong></td>
+        <td style="font-size:12px;color:var(--c-text2)">${esc(p.mode||'—')}</td>
+        <td style="font-size:12px">${fmtDate(p.date)}</td>
+      </tr>`;
+    }).join('')}
+    </tbody></table>`;
+}
+
+function renderCoursesTable(courses, students, payments, currency) {
+  if (!courses.length) return `<table><tbody><tr class="empty-row"><td colspan="5">Aucune filière</td></tr></tbody></table>`;
+  return `<table>
+    <thead><tr><th>Filière</th><th>Inscrits</th><th>Prix</th><th>Encaissé</th><th>Taux</th></tr></thead>
+    <tbody>
+    ${courses.map(c=>{
+      const sts = students.filter(s=>s.courseId===c.id);
+      const encaisse = payments.filter(p=>sts.some(s=>s.id===p.studentId)&&p.type!=='inscription')
+                               .reduce((a,p)=>a+(parseFloat(p.amount)||0),0);
+      const expected = sts.reduce((a,s)=>{
+        return a + (parseFloat(s.coursePrice)||parseFloat(c.price)||0);
+      },0);
+      const pct = expected>0 ? Math.min(100,Math.round(encaisse/expected*100)) : 0;
+      return `<tr>
+        <td><strong>${esc(c.name)}</strong></td>
+        <td><span class="badge badge-info">${sts.length}</span></td>
+        <td style="font-size:12px">${fmtMoney(c.price,currency)}</td>
+        <td class="text-success fw-bold">${fmtMoney(encaisse,currency)}</td>
+        <td>
+          <span style="font-size:12px;font-weight:600">${pct}%</span>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${pct>=80?'#1e8449':pct>40?'#f39c12':'#c0392b'}"></div></div>
+        </td>
+      </tr>`;
+    }).join('')}
+    </tbody></table>`;
+}
+
+// ===== START =====
+loadCenter();
+</script>
+</body>
+</html>
